@@ -1,7 +1,6 @@
 import os
 from dotenv import load_dotenv
 import shutil
-import streamlit as st
 
 from langchain_groq import ChatGroq
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -13,7 +12,6 @@ from langchain_classic.chains.history_aware_retriever import create_history_awar
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from langchain_core.messages import HumanMessage, AIMessage
-import streamlit as st
 
 #Loaders
 from langchain_core.documents import Document
@@ -22,6 +20,7 @@ from langchain_community.document_loaders import TextLoader, PyPDFLoader, WebBas
 #Text-splitter
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from functools import lru_cache
 load_dotenv()
 
 #Config
@@ -64,7 +63,7 @@ def chunk_documents(documents, chunk_size = CHUNK_SIZE, chunk_overlap = CHUNK_OV
     return chunks
 
 #Embedding + Vector Store
-@st.cache_resource
+@lru_cache(maxsize=1)
 def get_embedding_model():
     return HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
@@ -94,7 +93,7 @@ def clear_vectorstore(persist_dir=PERSIST_DIR):
         shutil.rmtree(persist_dir)
 
 #LLM + Retrieval Chain
-@st.cache_resource
+@lru_cache(maxsize=1)
 def get_llm():
     return ChatGroq(
         model="openai/gpt-oss-120b",
