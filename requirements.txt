@@ -1,0 +1,14 @@
+langchain
+langchain-community
+langchain-groq
+langchain-huggingface
+langchain-chroma
+langchain-classic
+chromadb
+sentence-transformers
+pypdf
+beautifulsoup4
+python-dotenv
+tiktoken
+unstructured
+chainlit
