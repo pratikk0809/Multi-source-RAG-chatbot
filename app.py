@@ -54,18 +54,18 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# ---------------------------------------------------------------------------
+
 # SESSION STATE INIT
-# ---------------------------------------------------------------------------
+
 if "conversations" not in st.session_state:
     st.session_state.conversations = {}
 
 if "current_id" not in st.session_state:
     new_conversation()
 
-# ---------------------------------------------------------------------------
+
 # SIDEBAR — Claude-style chat history
-# ---------------------------------------------------------------------------
+
 with st.sidebar:
     st.header("Chats")
 
@@ -100,9 +100,9 @@ with st.sidebar:
                         new_conversation()
                 st.rerun()
 
-# ---------------------------------------------------------------------------
+
 # MAIN AREA
-# ---------------------------------------------------------------------------
+
 
 # must be the very first Streamlit call in the file
 st.set_page_config(page_title="Multi-source RAG chatbot", page_icon="📚")
@@ -136,7 +136,7 @@ if prompt:
     user_text = prompt.text
     uploaded_files = prompt.files
 
-    # --- If files attached, build/update this conversation's knowledge base ---
+    
     if uploaded_files:
         pdf_paths, text_paths = [], []
         for f in uploaded_files:

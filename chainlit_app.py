@@ -1,12 +1,3 @@
-"""
-chainlit_app.py — Chainlit version of the Multi-Source RAG Chatbot.
-Reuses the exact same rag_pipeline.py — only the UI layer changes.
-
-NOTE: Persistent chat history (SQLAlchemyDataLayer) is currently disabled.
-See earlier notes on the SQLite tags-binding bug in Chainlit's data layer
-if you want to re-enable it later.
-"""
-
 import chainlit as cl
 from pathlib import Path
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
@@ -37,9 +28,7 @@ def save_uploaded_file(chainlit_file) -> str:
     return str(dest)
 
 
-# ---------------------------------------------------------------------------
 # STARTERS — clickable suggestion cards on the empty welcome screen
-# ---------------------------------------------------------------------------
 @cl.set_starters
 async def set_starters():
     return [
@@ -62,19 +51,15 @@ async def set_starters():
     ]
 
 
-# ---------------------------------------------------------------------------
 # SESSION INIT — no message sent here on purpose, so the starter cards
 # stay visible instead of being replaced by a chat bubble.
-# ---------------------------------------------------------------------------
 @cl.on_chat_start
 async def start():
     cl.user_session.set("messages", [])
     cl.user_session.set("rag_chain", None)
 
 
-# ---------------------------------------------------------------------------
 # MAIN MESSAGE HANDLER
-# ---------------------------------------------------------------------------
 @cl.on_message
 async def main(message: cl.Message):
     messages = cl.user_session.get("messages")
