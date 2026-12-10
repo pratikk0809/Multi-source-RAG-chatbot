@@ -13,6 +13,13 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from langchain_core.messages import HumanMessage, AIMessage
 
+#rank_bm25
+import re
+from langchain_core.documents import Document
+from langchain_core.runnables import RunnableLambda
+from langchain_community.retrievers import BM25Retriever
+from langchain_classic.retrievers import EnsembleRetriever
+
 #Loaders
 from langchain_core.documents import Document
 from langchain_community.document_loaders import TextLoader, PyPDFLoader, WebBaseLoader, DirectoryLoader
@@ -28,6 +35,15 @@ PERSIST_DIR = "chroma_db"
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150
 TOP_K = 4
+
+#MMR
+MMR_FETCH_K = 20
+MMR_LAMBDA = 0.6
+
+#BM25
+HYBRID_K = 8
+BM25_WEIGHT = 0.4
+VECTOR_WEIGHT = 0.6
 
 #Loaders
 def load_pdf(file_path: str):
@@ -100,9 +116,59 @@ def get_llm():
         temperature=0,
         api_key=os.getenv("GROQ_API_KEY"),
     )
+
+
+#BM25
+_SPLIT_RE = re.compile(r"[\s\-_/\\.,;:!?()\[\]{}\"'|]+")
+
+def bm25_tokenize(text: str) -> list[str]:
+    return [t for t in _SPLIT_RE.split(text.lower()) if t]
+
+def build_hybrid_retriever(vectorstore):
+    vector_retriever = vectorstore.as_retriever(
+        search_type = "mmr",
+        search_kwargs = {
+            "k": HYBRID_K,
+            "fetch_k": MMR_FETCH_K,
+            "lambda_mult": MMR_LAMBDA
+        },
+    )
+
+    data = vectorstore.get(include = ["documents", "metadatas"])
+    docs = [
+        Document(page_content=text, metadata = meta or {})
+        for text, meta in zip(data["documents"], data["metadatas"])
+        if text
+    ]
+    if not docs:
+        return vector_retriever
+
+    bm25 = BM25Retriever.from_documents(
+        docs, k=HYBRID_K, preprocess_func=bm25_tokenize
+    )
+    ensemble = EnsembleRetriever(
+        retrievers=[bm25, vector_retriever],
+        weights=[BM25_WEIGHT, VECTOR_WEIGHT]
+    )
+
+    return ensemble | RunnableLambda(lambda docs:docs[:TOP_K])
+
+def compare_hybrid(vectorstore, query):
+    mmr = vectorstore.max_marginal_relevance_search(
+        query, k=TOP_K, fetch_k=MMR_FETCH_K, lambda_mult=MMR_LAMBDA
+    )
+    hybrid = build_hybrid_retriever(vectorstore).invoke(query)
+    mmr_texts = {d.page_content for d in mmr}
+    for i, d in enumerate(hybrid, 1):
+        tag = "" if d.page_content in mmr_texts else "  <-- NEW (hybrid ne add kiya)"
+        print(f"[{i}] {d.metadata.get('source','?')} p.{d.metadata.get('page','-')}{tag}")
+        print(f"     {d.page_content[:120]!r}")
+        
 #history aware rag chain
 def build_rag_chain(vectorstore, llm, top_k=TOP_K):
-    retriever = vectorstore.as_retriever(search_kwargs={"k": top_k})
+# old retriever    retriever = vectorstore.as_retriever(search_kwargs={"k": top_k})
+
+    retriever = build_hybrid_retriever(vectorstore)
 
     contextualize_q_system_prompt =(
         "Given a chat history and the latest user question, "

@@ -12,3 +12,4 @@ python-dotenv
 tiktoken
 unstructured
 chainlit
+rank_bm25
